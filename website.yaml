@@ -1,6 +1,7 @@
 ---
 - name: Install and verify Apache web server
   hosts: localhost
+  connection: local
   become: true
   tasks:
     - name: Install Apache
@@ -16,7 +17,7 @@
     - name: Add test content to the web root
       ansible.builtin.lineinfile:
         path: /var/www/html/index.html
-        line: "FINAL TESTIG"
+        line: "FINAL TESTING"
         create: true
 
     - name: Check that the index file exists
@@ -40,4 +41,4 @@
       ansible.builtin.assert:
         that:
           - webret.status == 200
-          - "'FINAL TESTIG' in webret.content"
+          - "'FINAL TESTING' in webret.content"
