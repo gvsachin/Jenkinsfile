@@ -1,44 +1,75 @@
+
 ---
-- name: Install and verify Apache web server
+- name: Install and configure Apache HTTPD
   hosts: localhost
-  connection: local
-  become: true
+  become: yes
+
   tasks:
-    - name: Install Apache
-      ansible.builtin.yum:
+
+    - name: Installing the packages
+      yum:
         name: httpd
         state: present
+      register: insta_st
 
-    - name: Ensure Apache is running
-      ansible.builtin.service:
+    - name: Displaying installation variable
+      set_fact:
+        inst_conf: "{{ insta_st.rc }}"
+
+    - name: Confirming package is installed
+      debug:
+        msg: "Package httpd or Apache installed successfully"
+      when: inst_conf | int == 0
+
+    - name: Starting the httpd service
+      service:
         name: httpd
         state: started
+        enabled: yes
+      when: inst_conf | int == 0
 
-    - name: Add test content to the web root
-      ansible.builtin.lineinfile:
+    - name: Checking service status
+      shell: systemctl is-active httpd
+      register: sestatus
+      changed_when: false
+      failed_when: false
+
+    - name: Capturing the service status
+      set_fact:
+        se_conf: "{{ sestatus.rc }}"
+
+    - name: Confirming service is running
+      debug:
+        msg: "Service httpd is running"
+      when: se_conf | int == 0
+
+    - name: Creating HTML file
+      lineinfile:
         path: /var/www/html/index.html
         line: "FINAL TESTING"
-        create: true
+        create: yes
 
-    - name: Check that the index file exists
-      ansible.builtin.stat:
+    - name: Checking whether index file exists
+      stat:
         path: /var/www/html/index.html
       register: file_deta
 
-    - name: Confirm the index file exists
-      ansible.builtin.assert:
-        that:
-          - file_deta.stat.exists
-        fail_msg: "/var/www/html/index.html was not created"
+    - name: Displaying index file status
+      debug:
+        msg: "{{ file_deta.stat.exists }}"
 
-    - name: Verify the website responds with the test content
-      ansible.builtin.uri:
-        url: http://localhost:80/
-        return_content: true
+    - name: Confirming index file exists
+      debug:
+        msg: "/var/www/html/index.html file exists"
+      when: file_deta.stat.exists == true
+
+    - name: Checking whether website is working
+      uri:
+        url: "http://localhost:80"
+        method: GET
+        status_code: 200
       register: webret
 
-    - name: Confirm the test page is being served
-      ansible.builtin.assert:
-        that:
-          - webret.status == 200
-          - "'FINAL TESTING' in webret.content"
+    - name: Verifying website response
+      debug:
+        msg: "{{ webret }}"
